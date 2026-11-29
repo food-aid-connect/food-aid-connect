@@ -36,9 +36,10 @@ async function logout() {
       <nav aria-label="Main navigation">
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/about">About</RouterLink>
-        <RouterLink v-if="user?.role === 'donor'" :to="{ name: 'my-batches' }">
-          My donated batches
-        </RouterLink>
+        <template v-if="user?.role === 'donor'">
+          <RouterLink :to="{ name: 'my-batches' }">My donated batches</RouterLink>
+          <RouterLink :to="{ name: 'post-batch' }">Post a batch</RouterLink>
+        </template>
         <template v-if="user?.role === 'charity'">
           <RouterLink :to="{ name: 'available-batches' }">Available batches</RouterLink>
           <RouterLink :to="{ name: 'my-reservations' }">My reservations</RouterLink>
