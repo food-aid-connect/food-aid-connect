@@ -390,6 +390,39 @@ def reserve_batch(batch_id):
             "status": "reserved", "charity_id": charity_id}
 
 
+@app.post("/api/batches/<int:batch_id>/collect")
+@app.output(ReservationSchema)
+@app.doc(summary="Confirm the collection of a reserved batch", tags=["Batches"], responses={
+    401: "Login required", 403: "Only the charity that reserved the batch can collect it",
+    404: "Batch not found", 409: "The batch must be reserved"
+})
+def collect_batch(batch_id):
+    user = db.session.get(User, session["user_id"]) if session.get("user_id") else None
+    if user is None:
+        abort(401, message="Please log in to collect a batch")
+    if user.role != "charity":
+        abort(403, message="Only charities can collect batches")
+
+    # The condition is checked by the database as part of the update, so only
+    # one request can change a reserved batch to collected.
+    updated = Batch.query.filter_by(id=batch_id, status="reserved", charity_id=user.id).update(
+        {Batch.status: "collected"},
+        synchronize_session=False
+    )
+    if not updated:
+        batch = db.session.get(Batch, batch_id)
+        db.session.rollback()
+        if batch is None:
+            abort(404, message="Batch not found")
+        if batch.charity_id is not None and batch.charity_id != user.id:
+            abort(403, message="Only the charity that reserved the batch can collect it")
+        abort(409, message="The batch must be reserved")
+
+    charity_id = user.id
+    db.session.commit()
+    return {"message": "Batch collected successfully", "batch_id": batch_id,
+            "status": "collected", "charity_id": charity_id}
+
 class BatchQuerySchema(Schema):
     status = String(load_default="available", validate=OneOf(["available", "reserved"]))
 
@@ -411,7 +444,7 @@ def list_my_batches():
 
 @app.get("/api/me/reservations")
 @app.output(BatchOutSchema(many=True))
-@app.doc(summary="List my reserved batches", tags=["Batches"], responses={
+@app.doc(summary="List my reserved and collected batches", tags=["Batches"], responses={
     401: "Login required", 403: "Only charities can list their reservations"
 })
 def list_my_reservations():
@@ -421,7 +454,7 @@ def list_my_reservations():
     if user.role != "charity":
         abort(403, message="Only charities can list their reservations")
 
-    return Batch.query.filter_by(charity_id=user.id, status="reserved").order_by(Batch.id).all()
+    return Batch.query.filter(Batch.charity_id == user.id, Batch.status.in_(("reserved", "collected"))).order_by(Batch.id).all()
 
 
 @app.get("/api/me/stats")

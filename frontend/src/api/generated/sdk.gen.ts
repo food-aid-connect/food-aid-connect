@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiBatchesByBatchIdData, DeleteApiBatchesByBatchIdErrors, DeleteApiBatchesByBatchIdResponses, GetApiBatchesByBatchIdData, GetApiBatchesByBatchIdErrors, GetApiBatchesByBatchIdResponses, GetApiBatchesData, GetApiBatchesErrors, GetApiBatchesResponses, GetApiMeBatchesData, GetApiMeBatchesErrors, GetApiMeBatchesResponses, GetApiMeData, GetApiMeErrors, GetApiMeReservationsData, GetApiMeReservationsErrors, GetApiMeReservationsResponses, GetApiMeResponses, GetApiMeStatsData, GetApiMeStatsErrors, GetApiMeStatsResponses, PostApiBatchesByBatchIdReserveData, PostApiBatchesByBatchIdReserveErrors, PostApiBatchesByBatchIdReserveResponses, PostApiBatchesData, PostApiBatchesErrors, PostApiBatchesResponses, PostApiLoginData, PostApiLoginErrors, PostApiLoginResponses, PostApiLogoutData, PostApiLogoutResponses, PostApiRegisterData, PostApiRegisterErrors, PostApiRegisterResponses, PutApiBatchesByBatchIdData, PutApiBatchesByBatchIdErrors, PutApiBatchesByBatchIdResponses } from './types.gen';
+import type { DeleteApiBatchesByBatchIdData, DeleteApiBatchesByBatchIdErrors, DeleteApiBatchesByBatchIdResponses, GetApiBatchesByBatchIdData, GetApiBatchesByBatchIdErrors, GetApiBatchesByBatchIdResponses, GetApiBatchesData, GetApiBatchesErrors, GetApiBatchesResponses, GetApiMeBatchesData, GetApiMeBatchesErrors, GetApiMeBatchesResponses, GetApiMeData, GetApiMeErrors, GetApiMeReservationsData, GetApiMeReservationsErrors, GetApiMeReservationsResponses, GetApiMeResponses, GetApiMeStatsData, GetApiMeStatsErrors, GetApiMeStatsResponses, PostApiBatchesByBatchIdCollectData, PostApiBatchesByBatchIdCollectErrors, PostApiBatchesByBatchIdCollectResponses, PostApiBatchesByBatchIdReserveData, PostApiBatchesByBatchIdReserveErrors, PostApiBatchesByBatchIdReserveResponses, PostApiBatchesData, PostApiBatchesErrors, PostApiBatchesResponses, PostApiLoginData, PostApiLoginErrors, PostApiLoginResponses, PostApiLogoutData, PostApiLogoutResponses, PostApiRegisterData, PostApiRegisterErrors, PostApiRegisterResponses, PutApiBatchesByBatchIdData, PutApiBatchesByBatchIdErrors, PutApiBatchesByBatchIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -58,6 +58,11 @@ export const putApiBatchesByBatchId = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
+ * Confirm the collection of a reserved batch
+ */
+export const postApiBatchesByBatchIdCollect = <ThrowOnError extends boolean = false>(options: Options<PostApiBatchesByBatchIdCollectData, ThrowOnError>): RequestResult<PostApiBatchesByBatchIdCollectResponses, PostApiBatchesByBatchIdCollectErrors, ThrowOnError> => (options.client ?? client).post<PostApiBatchesByBatchIdCollectResponses, PostApiBatchesByBatchIdCollectErrors, ThrowOnError>({ url: '/api/batches/{batch_id}/collect', ...options });
+
+/**
  * Reserve an available batch
  */
 export const postApiBatchesByBatchIdReserve = <ThrowOnError extends boolean = false>(options: Options<PostApiBatchesByBatchIdReserveData, ThrowOnError>): RequestResult<PostApiBatchesByBatchIdReserveResponses, PostApiBatchesByBatchIdReserveErrors, ThrowOnError> => (options.client ?? client).post<PostApiBatchesByBatchIdReserveResponses, PostApiBatchesByBatchIdReserveErrors, ThrowOnError>({ url: '/api/batches/{batch_id}/reserve', ...options });
@@ -90,7 +95,7 @@ export const getApiMe = <ThrowOnError extends boolean = false>(options?: Options
 export const getApiMeBatches = <ThrowOnError extends boolean = false>(options?: Options<GetApiMeBatchesData, ThrowOnError>): RequestResult<GetApiMeBatchesResponses, GetApiMeBatchesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiMeBatchesResponses, GetApiMeBatchesErrors, ThrowOnError>({ url: '/api/me/batches', ...options });
 
 /**
- * List my reserved batches
+ * List my reserved and collected batches
  */
 export const getApiMeReservations = <ThrowOnError extends boolean = false>(options?: Options<GetApiMeReservationsData, ThrowOnError>): RequestResult<GetApiMeReservationsResponses, GetApiMeReservationsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiMeReservationsResponses, GetApiMeReservationsErrors, ThrowOnError>({ url: '/api/me/reservations', ...options });
 

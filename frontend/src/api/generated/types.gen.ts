@@ -259,6 +259,45 @@ export type PutApiBatchesByBatchIdResponses = {
 
 export type PutApiBatchesByBatchIdResponse = PutApiBatchesByBatchIdResponses[keyof PutApiBatchesByBatchIdResponses];
 
+export type PostApiBatchesByBatchIdCollectData = {
+    body?: never;
+    path: {
+        batch_id: number;
+    };
+    query?: never;
+    url: '/api/batches/{batch_id}/collect';
+};
+
+export type PostApiBatchesByBatchIdCollectErrors = {
+    /**
+     * Login required
+     */
+    401: HttpError;
+    /**
+     * Only the charity that reserved the batch can collect it
+     */
+    403: HttpError;
+    /**
+     * Batch not found
+     */
+    404: HttpError;
+    /**
+     * The batch must be reserved
+     */
+    409: HttpError;
+};
+
+export type PostApiBatchesByBatchIdCollectError = PostApiBatchesByBatchIdCollectErrors[keyof PostApiBatchesByBatchIdCollectErrors];
+
+export type PostApiBatchesByBatchIdCollectResponses = {
+    /**
+     * Successful response
+     */
+    200: ReservationSchema;
+};
+
+export type PostApiBatchesByBatchIdCollectResponse = PostApiBatchesByBatchIdCollectResponses[keyof PostApiBatchesByBatchIdCollectResponses];
+
 export type PostApiBatchesByBatchIdReserveData = {
     body?: never;
     path: {
