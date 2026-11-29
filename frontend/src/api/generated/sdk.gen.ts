@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiBatchesByBatchIdData, DeleteApiBatchesByBatchIdErrors, DeleteApiBatchesByBatchIdResponses, GetApiBatchesByBatchIdData, GetApiBatchesByBatchIdErrors, GetApiBatchesByBatchIdResponses, GetApiBatchesData, GetApiBatchesErrors, GetApiBatchesResponses, GetApiMeBatchesData, GetApiMeBatchesErrors, GetApiMeBatchesResponses, GetApiMeData, GetApiMeErrors, GetApiMeReservationsData, GetApiMeReservationsErrors, GetApiMeReservationsResponses, GetApiMeResponses, PostApiBatchesByBatchIdReserveData, PostApiBatchesByBatchIdReserveErrors, PostApiBatchesByBatchIdReserveResponses, PostApiBatchesData, PostApiBatchesErrors, PostApiBatchesResponses, PostApiLoginData, PostApiLoginErrors, PostApiLoginResponses, PostApiLogoutData, PostApiLogoutResponses, PostApiRegisterData, PostApiRegisterErrors, PostApiRegisterResponses, PutApiBatchesByBatchIdData, PutApiBatchesByBatchIdErrors, PutApiBatchesByBatchIdResponses } from './types.gen';
+import type { DeleteApiBatchesByBatchIdData, DeleteApiBatchesByBatchIdErrors, DeleteApiBatchesByBatchIdResponses, GetApiBatchesByBatchIdData, GetApiBatchesByBatchIdErrors, GetApiBatchesByBatchIdResponses, GetApiBatchesData, GetApiBatchesErrors, GetApiBatchesResponses, GetApiMeBatchesData, GetApiMeBatchesErrors, GetApiMeBatchesResponses, GetApiMeData, GetApiMeErrors, GetApiMeReservationsData, GetApiMeReservationsErrors, GetApiMeReservationsResponses, GetApiMeResponses, GetApiMeStatsData, GetApiMeStatsErrors, GetApiMeStatsResponses, PostApiBatchesByBatchIdReserveData, PostApiBatchesByBatchIdReserveErrors, PostApiBatchesByBatchIdReserveResponses, PostApiBatchesData, PostApiBatchesErrors, PostApiBatchesResponses, PostApiLoginData, PostApiLoginErrors, PostApiLoginResponses, PostApiLogoutData, PostApiLogoutResponses, PostApiRegisterData, PostApiRegisterErrors, PostApiRegisterResponses, PutApiBatchesByBatchIdData, PutApiBatchesByBatchIdErrors, PutApiBatchesByBatchIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -93,6 +93,11 @@ export const getApiMeBatches = <ThrowOnError extends boolean = false>(options?: 
  * List my reserved batches
  */
 export const getApiMeReservations = <ThrowOnError extends boolean = false>(options?: Options<GetApiMeReservationsData, ThrowOnError>): RequestResult<GetApiMeReservationsResponses, GetApiMeReservationsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiMeReservationsResponses, GetApiMeReservationsErrors, ThrowOnError>({ url: '/api/me/reservations', ...options });
+
+/**
+ * Get my personal impact statistics
+ */
+export const getApiMeStats = <ThrowOnError extends boolean = false>(options?: Options<GetApiMeStatsData, ThrowOnError>): RequestResult<GetApiMeStatsResponses, GetApiMeStatsErrors, ThrowOnError> => (options?.client ?? client).get<GetApiMeStatsResponses, GetApiMeStatsErrors, ThrowOnError>({ url: '/api/me/stats', ...options });
 
 /**
  * Register a new account

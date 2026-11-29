@@ -37,6 +37,26 @@ export type HttpError = {
     message?: string;
 };
 
+export type PersonalStatsSchema = {
+    /**
+     * Donor only: all of the donor's batches.
+     */
+    batches_posted?: number;
+    /**
+     * Donor only: the donor's reserved or collected batches.
+     */
+    batches_reserved_or_collected?: number;
+    /**
+     * Charity only: reserved or collected batches assigned to the charity.
+     */
+    reservations?: number;
+    role: 'donor' | 'charity';
+    /**
+     * Known weight of the counted reserved or collected batches, in kilograms.
+     */
+    total_kg: number;
+};
+
 export type ReservationSchema = {
     batch_id: number;
     charity_id: number;
@@ -405,6 +425,35 @@ export type GetApiMeReservationsResponses = {
 };
 
 export type GetApiMeReservationsResponse = GetApiMeReservationsResponses[keyof GetApiMeReservationsResponses];
+
+export type GetApiMeStatsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/stats';
+};
+
+export type GetApiMeStatsErrors = {
+    /**
+     * Login required
+     */
+    401: HttpError;
+    /**
+     * Only donors and charities can view personal impact statistics
+     */
+    403: HttpError;
+};
+
+export type GetApiMeStatsError = GetApiMeStatsErrors[keyof GetApiMeStatsErrors];
+
+export type GetApiMeStatsResponses = {
+    /**
+     * Successful response
+     */
+    200: PersonalStatsSchema;
+};
+
+export type GetApiMeStatsResponse = GetApiMeStatsResponses[keyof GetApiMeStatsResponses];
 
 export type PostApiRegisterData = {
     body?: UserRegisterSchema;
