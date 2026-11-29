@@ -475,14 +475,45 @@
           "response": []
         },
         {
-          "name": "10. List my reservations (charity)",
+          "name": "10. Collect the batch",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });\r\npm.test(\"The batch is collected\", function () { pm.expect(pm.response.json().status).to.eql(\"collected\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/batches/{{batchId}}/collect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "batches",
+                "{{batchId}}",
+                "collect"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11. List my reservations (charity)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });\r\npm.test(\"The collected batch is in the list\", function () {\r\n    const batch = pm.response.json().find(function (b) { return b.id == pm.variables.get(\"batchId\"); });\r\n    pm.expect(batch).to.not.equal(undefined);\r\n    pm.expect(batch.status).to.eql(\"collected\");\r\n});"
                 ]
               }
             }
@@ -541,7 +572,38 @@
           "response": []
         },
         {
-          "name": "2. Create a batch as a charity",
+          "name": "2. Collect an already collected batch (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });\r\npm.test(\"The message explains the conflict\", function () { pm.expect(pm.response.json().message).to.eql(\"The batch must be reserved\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/batches/{{batchId}}/collect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "batches",
+                "{{batchId}}",
+                "collect"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Create a batch as a charity",
           "event": [
             {
               "listen": "test",
@@ -579,7 +641,7 @@
           "response": []
         },
         {
-          "name": "3. Log out",
+          "name": "4. Log out",
           "event": [
             {
               "listen": "test",
@@ -608,7 +670,7 @@
           "response": []
         },
         {
-          "name": "4. Create a batch without being logged in",
+          "name": "5. Create a batch without being logged in",
           "event": [
             {
               "listen": "test",
@@ -646,7 +708,7 @@
           "response": []
         },
         {
-          "name": "5. Get current user without being logged in",
+          "name": "6. Get current user without being logged in",
           "event": [
             {
               "listen": "test",
@@ -675,7 +737,7 @@
           "response": []
         },
         {
-          "name": "6. Log in with a wrong password",
+          "name": "7. Log in with a wrong password",
           "event": [
             {
               "listen": "test",
@@ -713,7 +775,7 @@
           "response": []
         },
         {
-          "name": "7. Register with an existing email",
+          "name": "8. Register with an existing email",
           "event": [
             {
               "listen": "test",
@@ -751,7 +813,7 @@
           "response": []
         },
         {
-          "name": "8. Register with invalid data",
+          "name": "9. Register with invalid data",
           "event": [
             {
               "listen": "test",
@@ -789,7 +851,7 @@
           "response": []
         },
         {
-          "name": "9. Get an unknown batch",
+          "name": "10. Get an unknown batch",
           "event": [
             {
               "listen": "test",

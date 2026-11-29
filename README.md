@@ -43,6 +43,7 @@ file. Browse available batches at `/batches`; logged-in charities can reserve
 them. `GET /api/batches` supports `status=available` (the default) and
 `status=reserved`. `POST /api/batches/<batch_id>/reserve` atomically reserves
 an available batch for one charity.
+`POST /api/batches/<batch_id>/collect` lets the charity that reserved a batch confirm the collection (see "Confirm collection" below).
 
 ## Full batch descriptions (FAC-67)
 
@@ -96,8 +97,26 @@ there is no authenticated user. Swagger at `/docs` shows both response shapes.
   weight include reserved or collected batches assigned to that charity.
 
 Counts and weights come from the current batch records. Batches with an unknown
-weight still count, and totals without known weights return zero. The statistics
-count collected rows if present. The Collect action is tracked separately in FAC-87.
+weight still count, and totals without known weights return zero.
+The statistics count reserved and collected batches (see "Confirm collection" below).
+
+### Confirm collection (FAC-87)
+
+`POST /api/batches/<batch_id>/collect` lets the charity that reserved a batch
+confirm that it collected it. The batch status changes from `reserved` to
+`collected` and `charity_id` is kept. Like the reservation, the change is made
+by one atomic database update. It uses the existing login session:
+
+- 200: `{"message":"Batch collected successfully","batch_id":1,"status":"collected","charity_id":2}`
+- 401: nobody is logged in.
+- 403: the user is not a charity, or is not the charity that reserved the batch.
+- 404: the batch does not exist.
+- 409: the batch is not `reserved` (still available, or already collected).
+
+`GET /api/me/reservations` now returns the charity's reserved **and** collected
+batches; use the `status` field to tell them apart. Collected batches still count
+in the personal impact statistics, but `GET /api/batches` does not return them:
+its `status` filter only accepts `available` and `reserved`.
 
 ## Frontend Setup
 
@@ -201,8 +220,8 @@ A Postman collection of the API is available in `docs/postman/food-aid-connect.p
 
 ### What it covers
 
-- Folder 1 registers a donor and a charity, logs them in, creates a batch, lists the available batches and reserves one (the session cookie is kept by Postman between requests).
-- Folder 2 checks the main error cases (401, 403, 404, 409 and 422).
+- Folder 1 registers a donor and a charity, logs them in, creates a batch, lists the available batches and reserves one, confirms the collection and lists the charity's reservations (the session cookie is kept by Postman between requests).
+- Folder 2 checks the main error cases (401, 403, 404, 409 and 422), including collecting a batch that was already collected.
 - Each request has a test on its expected status code, so the Runner shows what passes or fails.
 
 ### Notes
