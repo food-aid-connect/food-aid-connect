@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { getApiBatches, getApiMeBatches, getApiMeReservations, type GetApiBatchesResponse } from '@/api/generated'
+import { computed, onMounted, reactive, ref } from 'vue'
+import {
+  getApiBatches,
+  getApiMeBatches,
+  getApiMeReservations,
+  postApiBatchesByBatchIdReserve,
+  type BatchOutSchema,
+  type GetApiBatchesResponse,
+} from '@/api/generated'
+import { session } from '@/auth/session'
 
 const props = withDefaults(defineProps<{ list?: 'available' | 'donations' | 'reservations' }>(), {
   list: 'available',
@@ -27,18 +35,68 @@ const list = computed(() => lists[props.list])
 const batches = ref<GetApiBatchesResponse>([])
 const loading = ref(true)
 const loadFailed = ref(false)
+const pendingReservations = reactive(new Set<number>())
+const confirmedReservations = new Set<number>()
+const reservationError = ref('')
+const reservationConflict = ref(false)
+let latestLoad = 0
 
 async function loadBatches() {
+  const load = ++latestLoad
   loading.value = true
   loadFailed.value = false
 
   try {
     const { data } = await list.value.load()
-    batches.value = data
+    if (load === latestLoad) {
+      // A reservation can finish while a conflict refresh is in flight.
+      batches.value = data.filter((batch) => batch.id == null || !confirmedReservations.has(batch.id))
+    }
   } catch {
-    loadFailed.value = true
+    if (load === latestLoad) loadFailed.value = true
   } finally {
-    loading.value = false
+    if (load === latestLoad) loading.value = false
+  }
+}
+
+function canReserve(batch: BatchOutSchema) {
+  return props.list === 'available' && session.user.value?.role === 'charity'
+    && batch.status === 'available' && batch.id != null
+}
+
+const reservationErrors = {
+  401: 'Please log in to reserve a batch.',
+  403: 'Only charities can reserve batches.',
+  404: 'This batch could not be found. Refresh the list and try again.',
+} as const
+
+async function reserveBatch(batch: BatchOutSchema) {
+  const id = batch.id
+  if (!canReserve(batch) || id == null || pendingReservations.has(id)) return
+
+  pendingReservations.add(id)
+  reservationError.value = ''
+  reservationConflict.value = false
+
+  try {
+    const result = await postApiBatchesByBatchIdReserve({ path: { batch_id: id } })
+    const status = result.response?.status
+
+    if (result.data && result.response?.ok) {
+      confirmedReservations.add(id)
+      batches.value = batches.value.filter((batch) => batch.id !== id)
+    } else if (status === 409) {
+      reservationConflict.value = true
+      await loadBatches()
+    } else if (status === undefined) {
+      reservationError.value = 'Could not connect to the server. Please try again.'
+    } else if (status === 401 || status === 403 || status === 404) {
+      reservationError.value = reservationErrors[status]
+    } else {
+      reservationError.value = 'Could not reserve this batch. Please try again.'
+    }
+  } finally {
+    pendingReservations.delete(id)
   }
 }
 
@@ -49,6 +107,8 @@ onMounted(loadBatches)
   <main class="available-batches">
     <h1>{{ list.title }}</h1>
 
+    <p v-if="reservationConflict" role="alert">This batch is already reserved.</p>
+    <p v-if="reservationError" role="alert">{{ reservationError }}</p>
     <p v-if="loading" role="status">Loading {{ list.title.toLowerCase() }}…</p>
     <div v-else-if="loadFailed">
       <p role="alert">Could not load {{ list.title.toLowerCase() }}.</p>
@@ -79,6 +139,14 @@ onMounted(loadBatches)
             <dd><time :datetime="batch.use_by_date">{{ batch.use_by_date }}</time></dd>
           </div>
         </dl>
+        <button
+          v-if="canReserve(batch) && batch.id != null"
+          type="button"
+          :disabled="pendingReservations.has(batch.id)"
+          @click="reserveBatch(batch)"
+        >
+          {{ pendingReservations.has(batch.id) ? 'Reserving…' : 'Reserve' }}
+        </button>
       </li>
     </ul>
   </main>
