@@ -84,6 +84,21 @@ the intended local database, then run from the repository root:
 
 A fresh empty database needs no reset: startup creates the tables automatically.
 
+### Personal impact statistics (FAC-88)
+
+`GET /api/me/stats` uses the existing login session and returns HTTP 401 when
+there is no authenticated user. Swagger at `/docs` shows both response shapes.
+
+- Donor: `{"role":"donor","batches_posted":3,"batches_reserved_or_collected":2,"total_kg":0.75}`.
+  All of the donor's batches count toward `batches_posted`. Only reserved or
+  collected batches contribute to the impact count and weight.
+- Charity: `{"role":"charity","reservations":1,"total_kg":0.5}`. The count and
+  weight include reserved or collected batches assigned to that charity.
+
+Counts and weights come from the current batch records. Batches with an unknown
+weight still count, and totals without known weights return zero. The statistics
+count collected rows if present. The Collect action is tracked separately in FAC-87.
+
 ## Frontend Setup
 
 The frontend is built with Vue 3, TypeScript, Vite, and Vue Router.

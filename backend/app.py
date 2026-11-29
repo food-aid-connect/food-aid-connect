@@ -51,6 +51,20 @@ class UserOutSchema(Schema):
     role = String(required=True)
 
 
+class PersonalStatsSchema(Schema):
+    role = String(required=True, validate=OneOf(["donor", "charity"]))
+    batches_posted = Integer(metadata={"description": "Donor only: all of the donor's batches."})
+    batches_reserved_or_collected = Integer(metadata={
+        "description": "Donor only: the donor's reserved or collected batches."
+    })
+    reservations = Integer(metadata={
+        "description": "Charity only: reserved or collected batches assigned to the charity."
+    })
+    total_kg = Float(required=True, metadata={
+        "description": "Known weight of the counted reserved or collected batches, in kilograms."
+    })
+
+
 # ---------------------------------------------------------------------------------------------------
 # APP CONFIGURATION
 
@@ -408,6 +422,51 @@ def list_my_reservations():
         abort(403, message="Only charities can list their reservations")
 
     return Batch.query.filter_by(charity_id=user.id, status="reserved").order_by(Batch.id).all()
+
+
+@app.get("/api/me/stats")
+@app.output(PersonalStatsSchema, examples={
+    "donor": {"value": {
+        "role": "donor", "batches_posted": 3, "batches_reserved_or_collected": 2, "total_kg": 0.75
+    }},
+    "charity": {"value": {"role": "charity", "reservations": 1, "total_kg": 0.5}},
+})
+@app.doc(summary="Get my personal impact statistics", tags=["Users"], responses={
+    401: "Login required", 403: "Only donors and charities can view personal impact statistics"
+})
+def get_personal_stats():
+    user = db.session.get(User, session["user_id"]) if session.get("user_id") else None
+    if user is None:
+        abort(401, message="Please log in to see your impact statistics")
+
+    reserved_or_collected = Batch.status.in_(("reserved", "collected"))
+    count = db.func.count(Batch.id)
+    weight_sum = db.func.sum(Batch.quantity_kg)
+
+    if user.role == "donor":
+        posted, impacted, weight = db.session.execute(
+            db.select(
+                count,
+                count.filter(reserved_or_collected),
+                db.func.coalesce(weight_sum.filter(reserved_or_collected), 0),
+            )
+            .where(Batch.donor_id == user.id)
+        ).one()
+        return {
+            "role": user.role,
+            "batches_posted": posted,
+            "batches_reserved_or_collected": impacted,
+            "total_kg": weight,
+        }
+
+    if user.role == "charity":
+        reservations, weight = db.session.execute(
+            db.select(count, db.func.coalesce(weight_sum, 0))
+            .where(Batch.charity_id == user.id, reserved_or_collected)
+        ).one()
+        return {"role": user.role, "reservations": reservations, "total_kg": weight}
+
+    abort(403, message="Only donors and charities can view personal impact statistics")
 
 
 @app.get("/api/batches")
