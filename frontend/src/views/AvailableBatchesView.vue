@@ -31,6 +31,11 @@ const lists = {
   },
 }
 const list = computed(() => lists[props.list])
+const statusLabels = new Map([
+  ['available', 'Available'],
+  ['reserved', 'Reserved'],
+  ['collected', 'Collected'],
+])
 
 const batches = ref<GetApiBatchesResponse>([])
 const loading = ref(true)
@@ -120,9 +125,9 @@ onMounted(loadBatches)
         <h2>{{ batch.title || 'Untitled batch' }}</h2>
         <p v-if="batch.category">{{ batch.category }}</p>
         <dl>
-          <div v-if="batch.quantity_kg != null">
+          <div v-if="batch.quantity_kg != null || props.list === 'donations'">
             <dt>Quantity</dt>
-            <dd>{{ `${batch.quantity_kg} kg` }}</dd>
+            <dd>{{ batch.quantity_kg == null ? 'Not specified' : `${batch.quantity_kg} kg` }}</dd>
           </div>
           <div v-if="batch.pickup_date || batch.pickup_address || (batch.pickup_start && batch.pickup_end)">
             <dt>Pickup</dt>
@@ -134,9 +139,16 @@ onMounted(loadBatches)
             </dd>
             <dd v-if="batch.pickup_address">{{ batch.pickup_address }}</dd>
           </div>
-          <div v-if="batch.use_by_date">
+          <div v-if="batch.use_by_date || props.list === 'donations'">
             <dt>Use by</dt>
-            <dd><time :datetime="batch.use_by_date">{{ batch.use_by_date }}</time></dd>
+            <dd>
+              <time v-if="batch.use_by_date" :datetime="batch.use_by_date">{{ batch.use_by_date }}</time>
+              <template v-else>Not specified</template>
+            </dd>
+          </div>
+          <div v-if="props.list === 'donations'">
+            <dt>Status</dt>
+            <dd>{{ statusLabels.get(batch.status ?? '') ?? 'Unknown' }}</dd>
           </div>
         </dl>
         <button
