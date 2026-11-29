@@ -17,6 +17,12 @@ const router = createRouter({
       meta: { role: 'charity' },
     },
     {
+      path: '/post-batch',
+      name: 'post-batch',
+      component: () => import('../views/PostBatchView.vue'),
+      meta: { role: 'donor' },
+    },
+    {
       path: '/my-batches',
       name: 'my-batches',
       component: () => import('../views/AvailableBatchesView.vue'),
