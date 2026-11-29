@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { postApiBatches } from '@/api/generated'
+import { authFormErrors } from '@/auth/form-errors'
+
+const router = useRouter()
+const submitting = ref(false)
+const errors = ref<string[]>([])
 
 const title = ref('')
 const quantityKg = ref(1)
@@ -12,12 +19,45 @@ const pickupEnd = ref('')
 const QUANTITIES  = [0.25, 0.5, 1, 2, 5, 10, 20, 50]
 const CATEGORIES = ['Bread and bakery', 'Fruit and vegetables', 'Canned and dry goods', 'Dairy', 'Prepared meals', 'Other']
 
+async function submit() {
+  if (submitting.value) return
+
+  errors.value = []
+  submitting.value = true
+
+  const body = {
+    title: title.value,
+    quantity_kg: quantityKg.value,
+    pickup_date: pickupDate.value,
+    use_by_date: useByDate.value,
+    category: category.value || undefined,
+    pickup_address: pickupAddress.value || undefined,
+    pickup_start: pickupStart.value || undefined,
+    pickup_end: pickupEnd.value || undefined,
+  }
+
+  try {
+    const result = await postApiBatches({ body })
+    if (result.error || !result.data) {
+      errors.value = authFormErrors(
+        result.error,
+        result.response?.status,
+        'Could not post your batch. Please try again.',
+      )
+      return
+    }
+    await router.push({ name: 'my-batches' })
+  } finally {
+    submitting.value = false
+  }
+}
+
 </script>
 
 <template>
   <main class="post-batch">
     <h1>Post a batch</h1>
-    <form @submit.prevent>
+    <form @submit.prevent="submit">
       <label>
         Title
         <input type="text" v-model="title" required>
@@ -55,8 +95,10 @@ const CATEGORIES = ['Bread and bakery', 'Fruit and vegetables', 'Canned and dry 
         Pickup end
         <input type="time" v-model="pickupEnd">		
       </label>
-      <button type="submit">Post batch</button>
-      <p>{{ title }} / {{ quantityKg }} / {{ pickupDate }}</p>
+      <button :disabled="submitting" type="submit">{{ submitting ? 'Posting…' : 'Post batch' }}</button>
+      <div v-if="errors.length" role="alert">
+        <p v-for="(error, index) in errors" :key="index">{{ error }}</p>
+      </div>
     </form>  
   </main>
 </template>
