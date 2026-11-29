@@ -12,12 +12,12 @@ const title = ref('')
 const quantityKg = ref(1)
 const pickupDate = ref('')
 const useByDate = ref('')
-const category = ref('')
 const pickupAddress = ref('')
 const pickupStart = ref('')
 const pickupEnd = ref('')
 const QUANTITIES  = [0.25, 0.5, 1, 2, 5, 10, 20, 50]
-const CATEGORIES = ['Bread and bakery', 'Fruit and vegetables', 'Canned and dry goods', 'Dairy', 'Prepared meals', 'Other']
+const CATEGORIES = ['Bread and bakery', 'Fruit and vegetables', 'Canned and dry goods', 'Dairy', 'Prepared meals', 'Other'] as const
+const category = ref<(typeof CATEGORIES)[number] | ''>('')
 
 async function submit() {
   if (submitting.value) return
