@@ -27,7 +27,7 @@ async function login(body: UserLoginSchema) {
 
 async function logout() {
   const result = await postApiLogout()
-  if (result.error || !result.response?.ok) return false
+  if (result.response?.status !== 401 && (result.error || !result.response?.ok)) return false
   user.value = null
   return true
 }
