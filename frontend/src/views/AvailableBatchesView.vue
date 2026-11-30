@@ -4,6 +4,7 @@ import {
   getApiBatches,
   getApiMeBatches,
   getApiMeReservations,
+  postApiBatchesByBatchIdCollect,
   postApiBatchesByBatchIdReserve,
   type BatchOutSchema,
   type GetApiBatchesResponse,
@@ -44,6 +45,9 @@ const pendingReservations = reactive(new Set<number>())
 const confirmedReservations = new Set<number>()
 const reservationError = ref('')
 const reservationConflict = ref(false)
+const pendingCollections = reactive(new Set<number>())
+const confirmedCollections = new Set<number>()
+const collectionError = ref('')
 let latestLoad = 0
 
 async function loadBatches() {
@@ -56,6 +60,10 @@ async function loadBatches() {
     if (load === latestLoad) {
       // A reservation can finish while a conflict refresh is in flight.
       batches.value = data.filter((batch) => batch.id == null || !confirmedReservations.has(batch.id))
+      // A conflict refresh can return a snapshot taken before another collection succeeded.
+      for (const batch of batches.value) {
+        if (batch.id != null && confirmedCollections.has(batch.id)) batch.status = 'collected'
+      }
     }
   } catch {
     if (load === latestLoad) loadFailed.value = true
@@ -105,6 +113,49 @@ async function reserveBatch(batch: BatchOutSchema) {
   }
 }
 
+function canCollect(batch: BatchOutSchema) {
+  return props.list === 'reservations' && session.user.value?.role === 'charity'
+    && batch.status === 'reserved' && batch.id != null
+}
+
+const collectionErrors = {
+  401: 'Please log in to collect a batch.',
+  403: 'Only the charity that reserved this batch can collect it.',
+  404: 'This batch could not be found. Refresh the list and try again.',
+} as const
+
+async function collectBatch(batch: BatchOutSchema) {
+  const id = batch.id
+  if (!canCollect(batch) || id == null || pendingCollections.has(id)) return
+
+  pendingCollections.add(id)
+  collectionError.value = ''
+
+  try {
+    const result = await postApiBatchesByBatchIdCollect({ path: { batch_id: id } })
+    const status = result.response?.status
+
+    if (result.response?.ok && result.data?.status === 'collected') {
+      confirmedCollections.add(id)
+      const currentBatch = batches.value.find((row) => row.id === id)
+      if (currentBatch) currentBatch.status = 'collected'
+    } else if (status === 403 || status === 409) {
+      collectionError.value = status === 403
+        ? collectionErrors[403]
+        : result.error?.message || 'This batch is no longer reserved.'
+      await loadBatches()
+    } else if (status === 401 || status === 404) {
+      collectionError.value = collectionErrors[status]
+    } else if (status === undefined) {
+      collectionError.value = 'Could not connect to the server. Please try again.'
+    } else {
+      collectionError.value = 'Could not collect this batch. Please try again.'
+    }
+  } finally {
+    pendingCollections.delete(id)
+  }
+}
+
 onMounted(loadBatches)
 </script>
 
@@ -114,6 +165,7 @@ onMounted(loadBatches)
 
     <p v-if="reservationConflict" role="alert">This batch is already reserved.</p>
     <p v-if="reservationError" role="alert">{{ reservationError }}</p>
+    <p v-if="collectionError" role="alert">{{ collectionError }}</p>
     <p v-if="loading" role="status">Loading {{ list.title.toLowerCase() }}…</p>
     <div v-else-if="loadFailed">
       <p role="alert">Could not load {{ list.title.toLowerCase() }}.</p>
@@ -158,6 +210,17 @@ onMounted(loadBatches)
           @click="reserveBatch(batch)"
         >
           {{ pendingReservations.has(batch.id) ? 'Reserving…' : 'Reserve' }}
+        </button>
+        <p v-if="props.list === 'reservations' && (batch.status === 'reserved' || batch.status === 'collected')">
+          Status: {{ batch.status === 'collected' ? 'Collected' : 'Reserved' }}
+        </p>
+        <button
+          v-if="canCollect(batch) && batch.id != null"
+          type="button"
+          :disabled="pendingCollections.has(batch.id)"
+          @click="collectBatch(batch)"
+        >
+          {{ pendingCollections.has(batch.id) ? 'Collecting…' : 'Collect' }}
         </button>
       </li>
     </ul>
