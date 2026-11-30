@@ -249,6 +249,7 @@ h1 {
   overflow-wrap: anywhere;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
+  background: var(--color-background-soft);
 }
 
 dl {

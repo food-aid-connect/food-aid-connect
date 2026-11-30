@@ -1,35 +1,79 @@
 @import './base.css';
 
+/* Page container: centred and limited in width, readable on a laptop and on a phone */
 #app {
-  max-width: 1280px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  padding: var(--space);
 }
 
-a,
-.green {
+h1,
+h2,
+h3 {
+  color: var(--color-heading);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin-bottom: var(--space);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+a {
+  color: var(--color-link);
   text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
 }
 
 @media (hover: hover) {
   a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+    background-color: var(--color-primary-soft);
   }
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+/* The only definition of buttons: every page uses it */
+button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: 1px solid var(--color-link);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
-  }
+button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Form fields */
+input,
+select,
+textarea {
+  padding: 0.5rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-background);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+
+/* Error messages */
+[role='alert'] {
+  color: var(--color-error);
 }

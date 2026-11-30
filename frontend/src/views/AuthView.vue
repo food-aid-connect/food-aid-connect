@@ -110,13 +110,6 @@ fieldset {
   border: 0;
 }
 
-input,
-select,
-button {
-  padding: 0.5rem;
-  font: inherit;
-}
-
 button {
   justify-self: start;
   margin-top: 0.5rem;
