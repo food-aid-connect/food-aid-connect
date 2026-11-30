@@ -207,6 +207,74 @@ database named `foodaid_seed_test` (not `foodaid_demo` or `foodaid_test`). CI
 creates this separate database and runs those checks alongside the PostgreSQL
 reservation tests.
 
+## Final Demo — December 4
+
+### Preparation
+
+1. Use PostgreSQL 17, the Python virtual environment from [Setup](#setup-macos-and-windows),
+   and the Node.js version listed in the [frontend README](frontend/README.md#project-setup).
+   On macOS, start PostgreSQL with `brew services start postgresql@17`. On
+   Windows, start the PostgreSQL service in Windows Services.
+2. Follow the [demo database setup](#demo-data-fac-56--fac-64) to create and
+   select a disposable local `foodaid_demo` database. With the virtual
+   environment active, run this from the repository root:
+
+   ```bash
+   python backend/seed.py --reset-demo
+   ```
+
+   **This drops and recreates the application tables in the selected database,
+   deleting every existing account, batch, and reservation in those tables,
+   including non-demo data. Use only the disposable demo database.**
+   Run it on December 4 so seeded pickups are dated December 5.
+3. From the same shell at the repository root, start Flask with the demo
+   `DATABASE_URL` still selected:
+
+   ```bash
+   python -m flask --app backend/app.py run --host 127.0.0.1 --port 5000
+   ```
+
+4. In a second terminal, start Vite from the repository root:
+
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+   Open <http://localhost:5173/>. Swagger is at <http://127.0.0.1:5000/docs>.
+   Use `donor.bakery@example.org` for the donor and
+   `charity.community@example.org` for the charity. Both use `demo123`.
+
+### Live walkthrough
+
+1. Log in as the demo donor.
+2. On **Home**, confirm **2 posted**, **0 reserved or collected**, and **0 kg**.
+3. In **Post a batch**, enter **December Demo Bread**, **5 kg**, **Bread and
+   bakery**, pickup **2026-12-05**, use-by **2026-12-06**, address
+   **18 Rue du Faubourg Saint-Antoine, 75012 Paris**, and pickup **08:30–10:00**.
+   For rehearsals after those dates, use tomorrow for pickup and the following day for use-by.
+4. Open **My donated batches** and confirm the new batch is **Available**.
+5. Log out and log in as the demo charity. **Home** starts at **1 reservation**
+   and **12 kg** from the seeded Rice and lentils batch.
+6. Open **Available batches** and click **Reserve** on **December Demo Bread**.
+7. Open **My reservations** and confirm the batch is **Reserved**.
+8. Click **Collect** on **December Demo Bread**. The row stays visible as
+   **Collected**, and its button disappears.
+9. Return to the charity **Home** and confirm **2 reservations** and **17 kg**.
+   The totals increase at reservation and stay the same after collection.
+10. Log out and log back in as the demo donor.
+11. Confirm **Collected** in **My donated batches** and
+    **3 posted**, **1 reserved or collected**, and **5 kg** on **Home**.
+
+### Reset and recovery
+
+Log out and stop Flask. Confirm `DATABASE_URL` still selects the disposable
+demo database, rerun `python backend/seed.py --reset-demo` from the repository
+root, and restart Flask. Reload the frontend and log in again. If you reset
+while signed in, clear the demo site's cookies or open a fresh private window
+before logging in.
+
 ## Postman collection
 
 A Postman collection of the API is available in `docs/postman/food-aid-connect.postman_collection.json`. It is used to test and demonstrate the routes.
