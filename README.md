@@ -39,7 +39,7 @@ API documentation (Swagger): http://127.0.0.1:5000/docs
 
 The application reads `DATABASE_URL` from the environment and creates missing
 tables on startup. If the variable is unset, it falls back to a local SQLite
-file. Browse available batches at `/batches`; logged-in charities can reserve
+file. In the legacy Flask application, browse available batches at `/batches`; logged-in charities can reserve
 them. `GET /api/batches` supports `status=available` (the default) and
 `status=reserved`. `POST /api/batches/<batch_id>/reserve` atomically reserves
 an available batch for one charity.
@@ -198,8 +198,8 @@ password **`demo123`**, stored as securely salted hashes:
 | charity.community@example.org | charity |
 | charity.shelter@example.org | charity |
 
-Log in as either demo charity and open `/batches`: you should see **4 available
-batches**.
+In the Vue frontend at <http://localhost:5173/>, log in as either demo charity
+and select **Available batches**. You should see **4 available batches**.
 
 Seed tests run with the suite above. To include destructive seed-CLI integration
 tests, configure `FAC_SEED_TEST_DATABASE_URL` for another disposable local
@@ -242,9 +242,10 @@ reservation tests.
    npm run dev
    ```
 
-   Open <http://localhost:5173/>. Swagger is at <http://127.0.0.1:5000/docs>.
+   Open <http://localhost:5173/>.
    Use `donor.bakery@example.org` for the donor and
-   `charity.community@example.org` for the charity. Both use `demo123`.
+   `charity.community@example.org` for the community charity. All demo accounts
+   use `demo123`.
 
 ### Live walkthrough
 
@@ -255,17 +256,25 @@ reservation tests.
    **18 Rue du Faubourg Saint-Antoine, 75012 Paris**, and pickup **08:30–10:00**.
    For rehearsals after those dates, use tomorrow for pickup and the following day for use-by.
 4. Open **My donated batches** and confirm the new batch is **Available**.
-5. Log out and log in as the demo charity. **Home** starts at **1 reservation**
+5. Log out and log in as the community charity. **Home** starts at **1 reservation**
    and **12 kg** from the seeded Rice and lentils batch.
 6. Open **Available batches** and click **Reserve** on **December Demo Bread**.
-7. Open **My reservations** and confirm the batch is **Reserved**.
-8. Click **Collect** on **December Demo Bread**. The row stays visible as
-   **Collected**, and its button disappears.
-9. Return to the charity **Home** and confirm **2 reservations** and **17 kg**.
+7. Log out and log in as `charity.shelter@example.org`. Open **Available batches**
+   and confirm **December Demo Bread** is absent. Only one charity can reserve a batch.
+8. Log out and log back in as the community charity. Open **My reservations**
+   and confirm **December Demo Bread** is **Reserved**. Click **Collect** and
+   confirm the row stays visible as **Collected** and its button disappears.
+9. Return to the community charity's **Home** and confirm **2 reservations** and **17 kg**.
    The totals increase at reservation and stay the same after collection.
 10. Log out and log back in as the demo donor.
 11. Confirm **Collected** in **My donated batches** and
     **3 posted**, **1 reserved or collected**, and **5 kg** on **Home**.
+12. Still signed in as the donor, open <http://localhost:5173/my-reservations>
+    directly and confirm it redirects to **Home** (<http://localhost:5173/>).
+    Log out, open the same URL again, and confirm it redirects to **Login**
+    (<http://localhost:5173/login>).
+13. Open <http://127.0.0.1:5000/docs> and confirm Swagger UI loads and lists the
+    documented API endpoints, including batch reservation and collection.
 
 ### Reset and recovery
 
