@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 22 352 258">
+  <defs>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6b45"/>
+      <stop offset="1" stop-color="#2f8f58"/>
+    </linearGradient>
+    <linearGradient id="flow" gradientUnits="userSpaceOnUse" x1="120" y1="240" x2="350" y2="120">
+      <stop offset="0" stop-color="#1f7a4a"/>
+      <stop offset="0.45" stop-color="#7cbf4a"/>
+      <stop offset="1" stop-color="#c3d94a"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#1f7a4a"/>
+      <stop offset="1" stop-color="#8ccf5a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- F -->
+  <path d="M52 232 V146 Q52 128 72 128 H138 M52 190 H100"
+        fill="none" stroke="url(#dark)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- A: an arch that flows into the bottom of the C -->
+  <path d="M122 236 C136 160 164 114 196 114 C228 114 240 200 270 232 C292 252 330 250 348 226"
+        fill="none" stroke="url(#flow)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- C -->
+  <path d="M348 150 C330 114 266 106 250 160 C240 194 252 222 270 232"
+        fill="none" stroke="url(#flow)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- heart under the A -->
+  <path d="M178 244 C158 228 154 214 164 207 C171 202 178 206 178 213 C178 206 185 202 192 207 C202 214 198 228 178 244 Z"
+        fill="#1f7a4a"/>
+
+  <!-- leaf -->
+  <path d="M176 112 C176 62 220 34 278 34 C278 86 238 122 176 112 Z" fill="url(#leaf)"/>
+  <path d="M184 106 C212 84 238 64 262 48" fill="none" stroke="#f7fbf2" stroke-width="4" stroke-linecap="round"/>
+</svg>
