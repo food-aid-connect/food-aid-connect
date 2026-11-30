@@ -117,12 +117,6 @@ async function submit() {
   gap: 0.25rem;
 }
 
-.post-batch input,
-.post-batch select {
-  padding: 0.4rem;
-  box-sizing: border-box;
-}
-
 .post-batch button {
   align-self: flex-start;
 }

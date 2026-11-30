@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import TheWelcome from '../components/TheWelcome.vue'
 import ImpactStats from '../components/ImpactStats.vue'
 import { session } from '@/auth/session'
 
@@ -8,7 +7,8 @@ const { user } = session
 
 <template>
   <main>
+    <h1>Food-aid Connect</h1>
+    <p>Donors share their surplus food and charities reserve and collect it.</p>
     <ImpactStats v-if="user" />
-    <TheWelcome />
   </main>
 </template>

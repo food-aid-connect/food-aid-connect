@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { session } from '@/auth/session'
-import HelloWorld from './components/HelloWorld.vue'
 
 const { user, restoreFailed } = session
 const router = useRouter()
@@ -27,36 +26,34 @@ async function logout() {
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <header class="site-header">
+  <RouterLink to="/" class="brand">
+    <img src="@/assets/logo.svg" alt="Food-aid Connect, home" width="109" height="80" />
+  </RouterLink>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+  <nav aria-label="Main navigation">
+    <RouterLink to="/">Home</RouterLink>
+    <template v-if="user?.role === 'donor'">
+      <RouterLink :to="{ name: 'my-batches' }">My donated batches</RouterLink>
+      <RouterLink :to="{ name: 'post-batch' }">Post a batch</RouterLink>
+    </template>
+    <template v-if="user?.role === 'charity'">
+      <RouterLink :to="{ name: 'available-batches' }">Available batches</RouterLink>
+      <RouterLink :to="{ name: 'my-reservations' }">My reservations</RouterLink>
+    </template>
+    <button v-if="user" type="button" :disabled="loggingOut" @click="logout">
+      {{ loggingOut ? 'Logging out…' : 'Log out' }}
+    </button>
+    <template v-else>
+      <RouterLink :to="{ name: 'login' }">Log in</RouterLink>
+      <RouterLink :to="{ name: 'register' }">Register</RouterLink>
+    </template>
+  </nav>
+</header>
 
-      <nav aria-label="Main navigation">
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-        <template v-if="user?.role === 'donor'">
-          <RouterLink :to="{ name: 'my-batches' }">My donated batches</RouterLink>
-          <RouterLink :to="{ name: 'post-batch' }">Post a batch</RouterLink>
-        </template>
-        <template v-if="user?.role === 'charity'">
-          <RouterLink :to="{ name: 'available-batches' }">Available batches</RouterLink>
-          <RouterLink :to="{ name: 'my-reservations' }">My reservations</RouterLink>
-        </template>
-        <button v-if="user" type="button" :disabled="loggingOut" @click="logout">
-          {{ loggingOut ? 'Logging out…' : 'Log out' }}
-        </button>
-        <template v-else>
-          <RouterLink :to="{ name: 'login' }">Log in</RouterLink>
-          <RouterLink :to="{ name: 'register' }">Register</RouterLink>
-        </template>
-      </nav>
-      <p v-if="user">{{ user.email }} ({{ user.role }})</p>
-      <p v-if="restoreFailed" role="alert">Could not check your session. Refresh the page to try again.</p>
-      <p v-if="logoutFailed" role="alert">Could not log out. Please try again.</p>
-    </div>
-  </header>
+<p v-if="user" class="session-info">{{ user.email }} ({{ user.role }})</p>
+<p v-if="restoreFailed" role="alert">Could not check your session. Refresh the page to try again.</p>
+<p v-if="logoutFailed" role="alert">Could not log out. Please try again.</p>
 
   <RouterView v-slot="{ Component, route }">
     <component :is="Component" :key="route.path" />
@@ -64,65 +61,53 @@ async function logout() {
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding-bottom: var(--space);
+  margin-bottom: var(--space);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.logo {
+.brand {
+  display: flex;
+}
+
+.brand img {
   display: block;
-  margin: 0 auto 2rem;
+  max-width: 100%;
+  height: auto;
 }
 
 nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
 nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius);
 }
 
-nav a:first-of-type {
-  border: 0;
+nav a.router-link-exact-active {
+  font-weight: 600;
+  border-bottom: 2px solid var(--color-primary);
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.session-info {
+  margin-bottom: var(--space);
+  font-size: 0.9rem;
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+/* On a phone, a smaller logo leaves room for the menu */
+@media (max-width: 600px) {
+  .brand img {
+    width: 82px;
   }
 }
 </style>

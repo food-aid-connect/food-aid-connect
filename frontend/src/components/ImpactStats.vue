@@ -60,6 +60,7 @@ onMounted(loadStats)
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 0.5rem;
+  background: var(--color-background-soft);
 }
 
 dl {
@@ -78,11 +79,5 @@ dd {
 
 button {
   margin-top: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  color: var(--color-text);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: 0.25rem;
-  cursor: pointer;
 }
 </style>
