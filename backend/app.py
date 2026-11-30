@@ -28,6 +28,12 @@ from batch_details import BatchCreateSchema, BatchDetailsSchema, CATEGORIES
 # IntegrityError: raised by the database when a rule is broken (here, a duplicate email)
 from sqlalchemy.exc import IntegrityError
 
+# date: gives us today's date (date.today()), used to hide expired batches
+from datetime import date
+
+# or_: combines two conditions in a database query with "OR"
+from sqlalchemy import or_
+
 # ---------------------------------------------------------------------------------------------------
 # SCHEMAS
 class ReservationSchema(Schema):
@@ -505,12 +511,15 @@ def get_personal_stats():
 @app.get("/api/batches")
 @app.input(BatchQuerySchema, location="query")
 @app.output(BatchOutSchema(many=True))
+@app.doc(description="With status=available, batches whose use-by date is before today are not returned.")
 def list_batches(query_data):
     # query_data["status"] is already validated by BatchQuerySchema
     # Read the matching batches from the database (ORM, no SQL)
-    batches = db.session.execute(
-        db.select(Batch).filter_by(status = query_data['status'])
-    ).scalars().all()
+    statement = db.select(Batch).filter_by(status=query_data["status"])
+    # Hide expired batches: keep batches with no use-by date, or whose use-by date is today or later
+    if query_data["status"] == "available":
+        statement = statement.where(or_(Batch.use_by_date.is_(None), Batch.use_by_date >= date.today()))
+    batches = db.session.execute(statement).scalars().all()
     return batches
 
 @app.get("/api/batches/<int:batch_id>")

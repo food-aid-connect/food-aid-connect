@@ -20,6 +20,8 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 
 /**
  * List Batches
+ *
+ * With status=available, batches whose use-by date is before today are not returned.
  */
 export const getApiBatches = <ThrowOnError extends boolean = false>(options?: Options<GetApiBatchesData, ThrowOnError>): RequestResult<GetApiBatchesResponses, GetApiBatchesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiBatchesResponses, GetApiBatchesErrors, ThrowOnError>({ url: '/api/batches', ...options });
 
