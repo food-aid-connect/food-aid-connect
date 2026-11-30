@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { session } from '@/auth/session'
-import HelloWorld from './components/HelloWorld.vue'
 
 const { user, restoreFailed } = session
 const router = useRouter()
@@ -31,11 +30,9 @@ async function logout() {
     <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
 
     <div class="wrapper">
-      <HelloWorld msg="You did it!" />
 
       <nav aria-label="Main navigation">
         <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
         <template v-if="user?.role === 'donor'">
           <RouterLink :to="{ name: 'my-batches' }">My donated batches</RouterLink>
           <RouterLink :to="{ name: 'post-batch' }">Post a batch</RouterLink>
