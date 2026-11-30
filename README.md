@@ -39,7 +39,7 @@ API documentation (Swagger): http://127.0.0.1:5000/docs
 
 The application reads `DATABASE_URL` from the environment and creates missing
 tables on startup. If the variable is unset, it falls back to a local SQLite
-file. Browse available batches at `/batches`; logged-in charities can reserve
+file. In the legacy Flask application, browse available batches at `/batches`; logged-in charities can reserve
 them. `GET /api/batches` supports `status=available` (the default) and
 `status=reserved`. `POST /api/batches/<batch_id>/reserve` atomically reserves
 an available batch for one charity.
@@ -198,14 +198,91 @@ password **`demo123`**, stored as securely salted hashes:
 | charity.community@example.org | charity |
 | charity.shelter@example.org | charity |
 
-Log in as either demo charity and open `/batches`: you should see **4 available
-batches**.
+In the Vue frontend at <http://localhost:5173/>, log in as either demo charity
+and select **Available batches**. You should see **4 available batches**.
 
 Seed tests run with the suite above. To include destructive seed-CLI integration
 tests, configure `FAC_SEED_TEST_DATABASE_URL` for another disposable local
 database named `foodaid_seed_test` (not `foodaid_demo` or `foodaid_test`). CI
 creates this separate database and runs those checks alongside the PostgreSQL
 reservation tests.
+
+## Final Demo — December 4
+
+### Preparation
+
+1. Use PostgreSQL 17, the Python virtual environment from [Setup](#setup-macos-and-windows),
+   and the Node.js version listed in the [frontend README](frontend/README.md#project-setup).
+   On macOS, start PostgreSQL with `brew services start postgresql@17`. On
+   Windows, start the PostgreSQL service in Windows Services.
+2. Follow the [demo database setup](#demo-data-fac-56--fac-64) to create and
+   select a disposable local `foodaid_demo` database. With the virtual
+   environment active, run this from the repository root:
+
+   ```bash
+   python backend/seed.py --reset-demo
+   ```
+
+   **This drops and recreates the application tables in the selected database,
+   deleting every existing account, batch, and reservation in those tables,
+   including non-demo data. Use only the disposable demo database.**
+   Run it on December 4 so seeded pickups are dated December 5.
+3. From the same shell at the repository root, start Flask with the demo
+   `DATABASE_URL` still selected:
+
+   ```bash
+   python -m flask --app backend/app.py run --host 127.0.0.1 --port 5000
+   ```
+
+4. In a second terminal, start Vite from the repository root:
+
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+   Open <http://localhost:5173/>.
+   Use `donor.bakery@example.org` for the donor and
+   `charity.community@example.org` for the community charity. All demo accounts
+   use `demo123`.
+
+### Live walkthrough
+
+1. Log in as the demo donor.
+2. On **Home**, confirm **2 posted**, **0 reserved or collected**, and **0 kg**.
+3. In **Post a batch**, enter **December Demo Bread**, **5 kg**, **Bread and
+   bakery**, pickup **2026-12-05**, use-by **2026-12-06**, address
+   **18 Rue du Faubourg Saint-Antoine, 75012 Paris**, and pickup **08:30–10:00**.
+   For rehearsals after those dates, use tomorrow for pickup and the following day for use-by.
+4. Open **My donated batches** and confirm the new batch is **Available**.
+5. Log out and log in as the community charity. **Home** starts at **1 reservation**
+   and **12 kg** from the seeded Rice and lentils batch.
+6. Open **Available batches** and click **Reserve** on **December Demo Bread**.
+7. Log out and log in as `charity.shelter@example.org`. Open **Available batches**
+   and confirm **December Demo Bread** is absent. Only one charity can reserve a batch.
+8. Log out and log back in as the community charity. Open **My reservations**
+   and confirm **December Demo Bread** is **Reserved**. Click **Collect** and
+   confirm the row stays visible as **Collected** and its button disappears.
+9. Return to the community charity's **Home** and confirm **2 reservations** and **17 kg**.
+   The totals increase at reservation and stay the same after collection.
+10. Log out and log back in as the demo donor.
+11. Confirm **Collected** in **My donated batches** and
+    **3 posted**, **1 reserved or collected**, and **5 kg** on **Home**.
+12. Still signed in as the donor, open <http://localhost:5173/my-reservations>
+    directly and confirm it redirects to **Home** (<http://localhost:5173/>).
+    Log out, open the same URL again, and confirm it redirects to **Login**
+    (<http://localhost:5173/login>).
+13. Open <http://127.0.0.1:5000/docs> and confirm Swagger UI loads and lists the
+    documented API endpoints, including batch reservation and collection.
+
+### Reset and recovery
+
+Log out and stop Flask. Confirm `DATABASE_URL` still selects the disposable
+demo database, rerun `python backend/seed.py --reset-demo` from the repository
+root, and restart Flask. Reload the frontend and log in again. If you reset
+while signed in, clear the demo site's cookies or open a fresh private window
+before logging in.
 
 ## Postman collection
 
