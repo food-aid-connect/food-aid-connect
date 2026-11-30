@@ -41,8 +41,10 @@ The application reads `DATABASE_URL` from the environment and creates missing
 tables on startup. If the variable is unset, it falls back to a local SQLite
 file. Browse available batches at `/batches`; logged-in charities can reserve
 them. `GET /api/batches` supports `status=available` (the default) and
-`status=reserved`. `POST /api/batches/<batch_id>/reserve` atomically reserves
-an available batch for one charity.
+`status=reserved`. With `status=available`, batches whose use-by date is before
+today are not returned. A batch that expires today is still listed, and a batch
+without a use-by date is never hidden. `POST /api/batches/<batch_id>/reserve`
+atomically reserves an available batch for one charity.
 `POST /api/batches/<batch_id>/collect` lets the charity that reserved a batch confirm the collection (see "Confirm collection" below).
 
 ## Full batch descriptions (FAC-67)
