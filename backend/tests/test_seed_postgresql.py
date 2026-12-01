@@ -9,6 +9,9 @@ import pytest
 from seed import validate_demo_database
 
 
+pytestmark = pytest.mark.integration
+
+
 BACKEND = Path(__file__).resolve().parents[1]
 
 

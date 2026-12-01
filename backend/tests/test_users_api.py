@@ -1,3 +1,9 @@
+import pytest
+
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
+
+
 # TESTS USERS: REGISTER - LOGIN - LOGOUT - CURRENT USER
 
 # Note to self:

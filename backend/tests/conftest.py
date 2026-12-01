@@ -13,38 +13,47 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateSchema
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-_test_directory = TemporaryDirectory(prefix="fac-reservation-tests-")
-_original_url = os.environ.get("DATABASE_URL")
-_postgres_url = os.environ.get("FAC_TEST_POSTGRES_URL")
-if _postgres_url:
-    # Create a new schema before importing app: importing it calls create_all().
-    # Never run tests against application tables, even if the URL names foodaid.
-    _url = make_url(_postgres_url)
-    if _url.drivername != "postgresql+psycopg":
-        raise ValueError("FAC_TEST_POSTGRES_URL must use postgresql+psycopg")
-    _schema = f"fac_test_{uuid4().hex}"
-    _setup_engine = create_engine(_url)
-    with _setup_engine.begin() as connection:
-        connection.execute(CreateSchema(_schema))
-    _setup_engine.dispose()
-    _options = _url.query.get("options", "")
-    _url = _url.update_query_dict({"options": f"{_options} -csearch_path={_schema}".strip()})
-    os.environ["DATABASE_URL"] = _url.render_as_string(hide_password=False)
-else:
-    os.environ["DATABASE_URL"] = f"sqlite:///{_test_directory.name}/test.db"
-from app import app, db, User, Batch
-
-if _original_url is None:
-    os.environ.pop("DATABASE_URL", None)
-else:
-    os.environ["DATABASE_URL"] = _original_url
 
 
-@pytest.fixture(autouse=True)
-def isolated_database():
+@pytest.fixture(scope="session")
+def application():
+    # Importing app creates tables. Keep it inside an integration-only fixture
+    # so collection and -m unit can run without opening any database.
+    with TemporaryDirectory(prefix="fac-reservation-tests-") as directory:
+        postgres_url = os.environ.get("FAC_TEST_POSTGRES_URL")
+        if postgres_url:
+            url = make_url(postgres_url)
+            if url.drivername != "postgresql+psycopg":
+                raise ValueError("FAC_TEST_POSTGRES_URL must use postgresql+psycopg")
+            schema = f"fac_test_{uuid4().hex}"
+            setup_engine = create_engine(url)
+            try:
+                with setup_engine.begin() as connection:
+                    connection.execute(CreateSchema(schema))
+            finally:
+                setup_engine.dispose()
+            options = url.query.get("options", "")
+            url = url.update_query_dict({"options": f"{options} -csearch_path={schema}".strip()})
+            database_url = url.render_as_string(hide_password=False)
+        else:
+            database_url = f"sqlite:///{directory}/test.db"
+
+        with pytest.MonkeyPatch.context() as environment:
+            environment.setenv("DATABASE_URL", database_url)
+            from app import app
+
+        yield app
+
+
+@pytest.fixture
+def isolated_database(application):
+    from app import db
+
+    app = application
     app.config["TESTING"] = True
     with app.app_context():
-        if _postgres_url:
+        postgres = db.engine.dialect.name == "postgresql"
+        if postgres:
             # Each test gets fresh tables, including concurrent requests using
             # separate connections. Keep schemas afterwards; never delete data.
             schema = f"fac_test_{uuid4().hex}"
@@ -57,18 +66,20 @@ def isolated_database():
     yield
     with app.app_context():
         db.session.remove()
-        if not _postgres_url:
+        if not postgres:
             db.drop_all()
 
 
 @pytest.fixture
-def client():
-    return app.test_client()
+def client(isolated_database, application):
+    return application.test_client()
 
 
 @pytest.fixture
-def records():
-    with app.app_context():
+def records(isolated_database, application):
+    from app import db, User, Batch
+
+    with application.app_context():
         donor = User(email="donor@example.org", password_hash="unused", role="donor")
         charity = User(email="charity@example.org", password_hash="unused", role="charity")
         other = User(email="other@example.org", password_hash="unused", role="charity")
