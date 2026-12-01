@@ -4,7 +4,8 @@ from threading import Barrier
 
 import pytest
 
-from app import app, db, Batch
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
 
 
 def reserve_url(records):
@@ -12,6 +13,8 @@ def reserve_url(records):
 
 
 def test_successful_reservation_updates_batch(client, records, sign_in):
+    from app import app, db, Batch
+
     sign_in(client, records["charity"])
     response = client.post(reserve_url(records))
     assert response.status_code == 200
@@ -27,6 +30,8 @@ def test_successful_reservation_updates_batch(client, records, sign_in):
 
 @pytest.mark.parametrize("user, status", [(None, 401), ("donor", 403)])
 def test_access_restrictions(client, records, sign_in, user, status):
+    from app import app, db, Batch
+
     if user:
         sign_in(client, records[user], user)
     assert client.post(reserve_url(records)).status_code == status
@@ -42,6 +47,8 @@ def test_unknown_batch(client, records, sign_in):
 
 
 def test_already_reserved_batch(client, records, sign_in):
+    from app import app, db, Batch
+
     with app.app_context():
         batch = db.session.get(Batch, records["batch"])
         batch.status = "reserved"
@@ -56,6 +63,8 @@ def test_already_reserved_batch(client, records, sign_in):
 
 
 def test_second_charity_cannot_reserve(client, records, sign_in):
+    from app import app, db, Batch
+
     sign_in(client, records["charity"])
     assert client.post(reserve_url(records)).status_code == 200
     sign_in(client, records["other"])
@@ -65,6 +74,8 @@ def test_second_charity_cannot_reserve(client, records, sign_in):
 
 
 def test_concurrent_reservations_have_one_winner(records, sign_in):
+    from app import app, db, Batch
+
     barrier = Barrier(2)
 
     def attempt(user_id):
@@ -119,6 +130,8 @@ def test_openapi_documents_reservation(client):
 
 
 def test_existing_account_and_batch_flow(client):
+    from app import app, Batch
+
     response = client.post('/register', data={
         'email': 'new-donor@example.org', 'password': 'test-password', 'role': 'donor'
     })
@@ -148,6 +161,8 @@ def test_existing_account_and_batch_flow(client):
 
 
 def test_charity_still_cannot_create_batches(client, records, sign_in):
+    from app import app, Batch
+
     sign_in(client, records['charity'])
     response = client.post('/batches/new', data={
         'title': 'Forbidden', 'pickup_date': '2026-11-11'

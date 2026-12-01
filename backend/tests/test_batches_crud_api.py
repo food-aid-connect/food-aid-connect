@@ -1,5 +1,11 @@
 from datetime import date, timedelta
 
+import pytest
+
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
+
+
 # TESTS BATCHES: CREATE-READ-UPDATE-DELETE
 
 # Note to self: the message in response should always be the same we wrote in the corresponding route

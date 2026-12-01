@@ -4,12 +4,15 @@ import os
 import pytest
 from sqlalchemy import func, inspect, select
 
-from app import app, db
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
 
 
 @pytest.mark.skipif(not os.environ.get("FAC_TEST_POSTGRES_URL"),
                     reason="Set FAC_TEST_POSTGRES_URL to run PostgreSQL integration")
 def test_postgresql_connection_and_isolation():
+    from app import app, db
+
     with app.app_context():
         assert db.engine.dialect.name == "postgresql"
         assert db.engine.driver == "psycopg"

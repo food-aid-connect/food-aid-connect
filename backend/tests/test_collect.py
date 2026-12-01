@@ -1,5 +1,11 @@
 from datetime import date, timedelta
 
+import pytest
+
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
+
+
 # TESTS COLLECT: A CHARITY CONFIRMS THAT IT COLLECTED A RESERVED BATCH
 
 # Note to self: the message in response should always be the same we wrote in the corresponding route

@@ -1,10 +1,13 @@
 import pytest
 
-from app import app, Batch, db, User
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
 
 
 @pytest.fixture
 def batch_ids(records):
+    from app import app, Batch, db, User
+
     with app.app_context():
         other_donor = User(email="other-donor@example.org", password_hash="unused", role="donor")
         db.session.add(other_donor)
@@ -64,6 +67,8 @@ def test_requires_login_and_uses_database_role(client, records, sign_in, path, a
     ("/api/me/reservations", "charity"),
 ])
 def test_empty_collection_returns_an_array(client, sign_in, path, role):
+    from app import app, db, User
+
     with app.app_context():
         user = User(email="empty@example.org", password_hash="unused", role=role)
         db.session.add(user)

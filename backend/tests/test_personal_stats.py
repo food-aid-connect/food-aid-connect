@@ -2,7 +2,8 @@ from decimal import Decimal
 
 import pytest
 
-from app import app, Batch, db, User
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
 
 
 STATS_PATH = "/api/me/stats"
@@ -16,6 +17,8 @@ def stats(client):
 
 @pytest.fixture
 def impact_batches(records):
+    from app import app, Batch, db, User
+
     with app.app_context():
         other_donor = User(email="stats-donor@example.org", password_hash="unused", role="donor")
         db.session.add(other_donor)
@@ -64,6 +67,8 @@ def test_charity_counts_only_own_reservations_including_collected(client, record
     ("charity", {"reservations": 0}),
 ])
 def test_empty_impact_returns_numeric_zeros(client, sign_in, role, counts):
+    from app import app, db, User
+
     with app.app_context():
         user = User(email="empty-stats@example.org", password_hash="unused", role=role)
         db.session.add(user)
@@ -74,6 +79,8 @@ def test_empty_impact_returns_numeric_zeros(client, sign_in, role, counts):
 
 
 def test_unknown_weights_count_but_sum_to_zero(client, records, sign_in):
+    from app import app, Batch, db
+
     with app.app_context():
         batch = db.session.get(Batch, records["batch"])
         batch.quantity_kg = None
@@ -93,6 +100,8 @@ def test_unknown_weights_count_but_sum_to_zero(client, records, sign_in):
 
 
 def test_stats_update_when_a_charity_reserves_a_batch(client, records, sign_in):
+    from app import app, Batch, db
+
     with app.app_context():
         batch = db.session.get(Batch, records["batch"])
         batch.quantity_kg = Decimal("0.25")

@@ -10,11 +10,16 @@ They check:
 """
 from datetime import date, timedelta
 
-from app import app, db, Batch
+import pytest
+
+
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("isolated_database")]
 
 
 def add_batch(donor_id, title, use_by_date, status="available"):
     # Insert a batch directly in the database, so we can use a use-by date in the past
+    from app import app, db, Batch
+
     with app.app_context():
         batch = Batch(title=title, pickup_date=date.today().isoformat(),
                       use_by_date=use_by_date, status=status, donor_id=donor_id)
@@ -30,6 +35,8 @@ def listed_ids(client):
 
 def test_list_available_batches_returns_200():
     # The list route answers 200 and returns a JSON list (empty if there is no batch)
+    from app import app
+
     client = app.test_client()
     response = client.get("/api/batches?status=available")
     assert response.status_code == 200
@@ -38,6 +45,8 @@ def test_list_available_batches_returns_200():
 
 def test_invalid_status_returns_422():
     # A status other than "available" or "reserved" is refused with a validation error
+    from app import app
+
     client = app.test_client()
     response = client.get("/api/batches?status=abc")
     assert response.status_code == 422
