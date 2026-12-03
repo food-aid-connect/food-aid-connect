@@ -138,17 +138,73 @@ The Vite development server proxies `/api` requests to the Flask backend at `htt
 
 ## Tests
 
-Use the activated virtual environment from either setup above.
+The project has tests at three levels: unit tests (fast, no database),
+integration tests (routes with a real database) and end-to-end tests (a real
+browser).
+
+| Level | Tool | Location | What it checks | Tests |
+|---|---|---|---|---|
+| Unit (backend) | pytest | `backend/tests` (`-m unit`) | Validation rules and database URL checks, without Flask or a database | 74 |
+| Unit (frontend) | Vitest | `frontend/src/**/__tests__` | Form errors, session, impact statistics component | 29 |
+| Integration | pytest, Flask test client, SQLite or PostgreSQL | `backend/tests` (`-m integration`) | API routes and workflows with a real database | 126 |
+| End-to-end | Playwright (Chromium) | `frontend/e2e` | Home page, and a charity that logs in, reserves a batch and collects it | 2 |
+
+pytest markers (`unit` and `integration`) are declared in `backend/pytest.ini`.
+Every backend test has exactly one of them.
+
+### Mocking
+
+We use as few mocks as possible. Integration and end-to-end tests mock nothing.
+Backend unit tests use pytest's `monkeypatch` only to fix today's date and to set
+environment variables. Frontend unit tests mock only the generated API client,
+so that they run without Flask or a database.
+
+### How to run the tests
+
+Use Python 3.12 (the version used by the CI). Other versions, such as 3.14,
+can make some unit tests fail. Run the backend commands from the `backend/`
+folder, where `pytest.ini` is located.
+
+| Level | Where | Command |
+|---|---|---|
+| Backend unit | `backend/` | `python -m pytest -q -m unit` |
+| Backend integration | `backend/` | `python -m pytest -q -m integration` |
+| All backend tests | `backend/` | `python -m pytest -q` |
+| Frontend unit | `frontend/` | `npm run test:unit` |
+| End-to-end | `frontend/` | `npx playwright test` |
+
+For the end-to-end tests, install the browser once with
+`npx playwright install chromium`. Playwright starts Flask and the frontend
+itself. The test reserves and collects a batch, so reset the demo database
+before each run (see [Demo data](#demo-data-fac-56--fac-64)):
+
+```bash
+python backend/seed.py --reset-demo
+```
+
+### Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs these jobs on every push and
+pull request:
+
+- `backend-unit`: backend unit tests, with no database service.
+- `test`: backend integration tests, first on SQLite, then on PostgreSQL.
+- `openapi-client`: frontend unit tests, OpenAPI client consistency check,
+  type-check and build.
+- `e2e`: Playwright tests against a seeded PostgreSQL demo database.
+
+On Windows, a harmless cleanup error can appear at the end of a SQLite
+integration run, after all tests have passed.
 
 ### SQLite
 
 Tests use a temporary SQLite database regardless of `DATABASE_URL` when
-`FAC_TEST_POSTGRES_URL` is unset.
+`FAC_TEST_POSTGRES_URL` is unset. Run these commands from the `backend/` folder.
 
 | Step | macOS (Terminal) | Windows (PowerShell) |
 |---|---|---|
 | Clear PostgreSQL test selection | `unset FAC_TEST_POSTGRES_URL` | `Remove-Item Env:FAC_TEST_POSTGRES_URL -ErrorAction SilentlyContinue` |
-| Run suite | `python -m pytest backend/tests -q` | `python -m pytest backend/tests -q` |
+| Run suite | `python -m pytest -q` | `python -m pytest -q` |
 
 The PostgreSQL-only connection check is skipped in this mode.
 
@@ -163,9 +219,9 @@ createdb --username=YOUR_DB_USER foodaid_test
 | Step | macOS (Terminal) | Windows (PowerShell) |
 |---|---|---|
 | Select test database | `export FAC_TEST_POSTGRES_URL='postgresql+psycopg://YOUR_DB_USER:YOUR_URL_ENCODED_PASSWORD@localhost:5432/foodaid_test'` | `$env:FAC_TEST_POSTGRES_URL = 'postgresql+psycopg://YOUR_DB_USER:YOUR_URL_ENCODED_PASSWORD@localhost:5432/foodaid_test'` |
-| Run suite | `python -m pytest backend/tests -q` | `python -m pytest backend/tests -q` |
+| Run suite | `python -m pytest -q` | `python -m pytest -q` |
 
-The test database user needs permission to create schemas. Tests create
+Run the suite from the `backend/` folder. The test database user needs permission to create schemas. Tests create
 randomly named `fac_test_...` schemas with fresh tables for every test,
 including concurrent reservation attempts. Application tables are not used
 or reset. Test schemas are retained rather than deleted.
